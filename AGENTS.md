@@ -20,3 +20,6 @@ Baca SKILL.md saat sesi dimulai. Jika menerima foto produk dan narasi, langsung 
 - Gunakan Edge-TTS Gadis untuk naskah yang boleh dikirim ke Microsoft. Jangan kirim aset lain. Hormati preferensi rekaman, kerahasiaan dan hak komersial. Jangan beralih ke API berbayar.
 - Ikuti SKILL.md dan gunakan .vo.json hasil voice.py. Periksa jeda, pelafalan dan penekanan. Jangan mengganti timestamp asli dengan interval seragam. Jika sintesis gagal, laporkan penyebab dan gunakan rekaman yang tersedia.
 - Susun visual berdasarkan isi, bukan hanya durasi. Periksa area crop foto, arah gerak, warna, keterbacaan dan CTA pada ukuran ponsel. Jalankan verify.py untuk render bernarasi TTS dan dekode penuh dengan FFmpeg. Berikan tautan final hanya setelah QC lulus.
+
+## Talking Head Studio
+Jika pengguna menulis "Skill Talking Head" bersama video, jalankan skill talking-head-studio dari .agents/skills/talking-head-studio/SKILL.md di root checkout video-engine sampai MP4 terverifikasi. Gunakan pemrosesan lokal tanpa API berbayar.

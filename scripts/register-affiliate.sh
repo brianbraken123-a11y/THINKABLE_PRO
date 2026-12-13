@@ -3,7 +3,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 root=$(pwd -P)
-name=affiliate-video-production
+name=${1:-affiliate-video-production}
 src="$root/.agents/skills/$name"
 dest="$HOME/.agents/skills/$name"
 test -f "$src/SKILL.md"

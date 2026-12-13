@@ -27,3 +27,6 @@ __pycache__/
 *.wav
 *.m4a
 *.mp3
+
+!.agents/skills/talking-head-studio/
+.studio-env/

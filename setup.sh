@@ -14,5 +14,6 @@ if [ ! -x .venv/bin/edge-tts ] || ! sha256sum -c .venv/.voice-lock >/dev/null 2>
 fi
 if [ -d .git ]; then git archive HEAD --format=zip -o engine.zip; fi
 sh scripts/register-affiliate.sh
+sh scripts/register-affiliate.sh talking-head-studio
 if [ "${1:-}" = "--install-only" ]; then exit 0; fi
 exec npm start
