@@ -1,29 +1,42 @@
-import os
-"""Optional online speech synthesis. Only run with consent to send the script."""
-import argparse, asyncio, json, pathlib, subprocess
-parser=argparse.ArgumentParser()
-parser.add_argument("props",type=pathlib.Path)
-parser.add_argument("--send-script-to-microsoft",action="store_true",required=True)
-parser.add_argument("--voice",choices=["id-ID-GadisNeural","id-ID-ArdiNeural"],default="id-ID-GadisNeural")
-args=parser.parse_args()
-import edge_tts
-data=json.loads(args.props.read_text())
-path=pathlib.Path("public/audio")/(args.props.stem+"-voice.mp3")
-async def run():
-    words=[]
-    talk=edge_tts.Communicate(data["script"],args.voice,rate="+9%" if "Ardi" in args.voice else "+7%",proxy=os.getenv("HTTPS_PROXY") or None,boundary="WordBoundary")
-    with path.open("xb") as out:
+"""Synthesize script only. Never forward a reference recording to Edge."""
+import os, argparse, asyncio, json, pathlib, subprocess, time
+from direction import plan
+
+async def generate(props,voice):
+    import edge_tts
+    data=json.loads(props.read_text())
+    wav=pathlib.Path('public/audio')/(props.stem+'-voice.wav')
+    if wav.exists():raise FileExistsError('Gunakan ID produksi baru')
+    words=[];pcm=bytearray();cues=[]
+    for segment in plan(data):
+        audio=bytearray();markers=[]
+        talk=edge_tts.Communicate(segment['text'],voice,rate=f"{segment['rate']:+d}%",pitch=f"{segment['pitch']:+d}Hz",volume=f"{segment['volume']:+d}%",proxy=os.getenv('HTTPS_PROXY') or None,boundary='WordBoundary')
         async for part in talk.stream():
-            if part["type"]=="audio":out.write(part["data"])
-            if part["type"]=="WordBoundary":
-                start=part["offset"]/10000
-                words.append(dict(text=part["text"],startMs=start,endMs=start+part["duration"]/10000,timestampMs=None,confidence=None))
-    length=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(path)]))
-    if length>35 or not words:raise ValueError("Cek durasi dan waktu subtitle sebelum render")
-    wav=path.with_suffix(".wav")
-    subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(path),"-af","highpass=f=65,loudnorm=I=-17:TP=-2:LRA=8","-ar","48000",str(wav)],check=True)
-    data.update(voice=str(wav.relative_to("public")),captions=words,seconds=max(20,min(35,max(data.get("seconds",25),int(length)+2))))
-    args.props.with_suffix(".vo.json").write_text(json.dumps(data,ensure_ascii=False))
+            if part['type']=='audio':audio.extend(part['data'])
+            if part['type']=='WordBoundary':
+                start=part['offset']/10000
+                markers.append(dict(text=part['text'],startMs=start,endMs=start+part['duration']/10000,timestampMs=None,confidence=None))
+        if not markers:raise ValueError('Timestamp tidak tersedia')
+        raw=subprocess.check_output(['ffmpeg','-v','error','-i','pipe:0','-ar','24000','-ac','1','-f','s16le','-'],input=audio)
+        # Retain consonants after the last word, replace excessive trailing silence.
+        offset=len(pcm)/48
+        pcm.extend(raw[:int(markers[-1]['endMs']+160)*48])
+        pcm.extend(bytes(48*max(0,min(500,segment['pause']))))
+        for w in markers:
+            w['startMs']+=offset;w['endMs']+=offset
+        cues.append(dict(role=segment['role'],frame=round(markers[0]['startMs']*.03)))
+        words.extend(markers)
+        if len(pcm)>35*48000:raise ValueError('Narasi melebihi 35 detik')
+    subprocess.run(['ffmpeg','-v','error','-f','s16le','-ar','24000','-ac','1','-i','pipe:0','-af','highpass=f=65,loudnorm=I=-17:TP=-2:LRA=8','-ar','48000',str(wav)],input=pcm,check=True)
+    data.update(voice=str(wav.relative_to('public')),captions=words,cues=cues,seconds=max(20,min(35,max(data.get('seconds',25),int(len(pcm)/48000)+2))))
+    out=props.with_suffix('.vo.json')
+    out.write_text(json.dumps(data,ensure_ascii=False))
     from sync import sync
-    sync(args.props.with_suffix(".vo.json"))
-asyncio.run(run())
+    sync(out)
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('props',type=pathlib.Path)
+    parser.add_argument('--send-script-to-microsoft',action='store_true',required=True)
+    parser.add_argument('--voice',choices=['id-ID-GadisNeural','id-ID-ArdiNeural'],default='id-ID-GadisNeural')
+    args=parser.parse_args()
+    asyncio.run(generate(args.props,args.voice))

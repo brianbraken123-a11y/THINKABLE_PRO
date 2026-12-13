@@ -20,15 +20,53 @@
 <audio id=play controls hidden style="width:100%"></audio>
 <p>Gunakan bahasa Indonesia santai. Buka dengan detail yang terlihat, ceritakan hal yang bisa dibuktikan, lalu ajak penonton cek produk.</p>
 <label>Musik · MP3, WAV, M4A<input type=file name=music accept="audio/*"></label>
-<label id=synth>Suara afiliasi<select name=speaker><option value="">Gunakan rekaman atau tanpa narasi</option><option value=Ardi>Ardi · pria · cepat</option><option value=Gadis>Gadis · wanita · santai</option></select></label>
-<small>Memilih Ardi atau Gadis mengirim naskah ke Microsoft Edge-TTS saat render. Hanya teks yang dikirim. Pilih salah satu atau unggah rekaman sendiri.</small>
-<label>Naskah / subtitle<textarea name=caption rows=4 placeholder="Teks biasa atau JSON dengan waktu tiap kata"></textarea></label><small>Edge-TTS menyinkronkan setiap kata. Tanpa TTS, teks biasa dibagi rata mengikuti durasi narasi atau alokasi adegan. Untuk sinkronisasi akurat gunakan [{"text":"Halo","startMs":0,"endMs":500}]</small>
-</fieldset>
-<button id=send>Render MP4 ↗</button></form>
+<label id=synth>Suara afiliasi<select name=speaker>
+<option value=Gadis selected>Female Sales Voice · Gadis</option>
+<option value=Ray>Ray Voice Clone · sementara pakai Gadis</option>
+<option value=custom>Custom Voice · rekaman / tanpa suara</option>
+<option value=Ardi>Ardi · hanya pilihan manual</option></select></label>
+<small>Suara sintetis mengirim naskah ke Microsoft, tanpa sampel. Hak publikasi komersial Edge-TTS belum terkonfirmasi. Untuk iklan gunakan rekaman berizin.</small>
+<details><summary>Unggah sampel pribadi RAY_VOICE</summary>
+<p>Kloning dinonaktifkan di mesin ini. Simpan 5–30 detik suara bersih untuk sesi ini. Unggahan baru menggantikan profil lama.</p>
+<input type=file id=ref accept=".mp3,.wav,.m4a">
+<label><input id=own type=checkbox style="width:auto"> Ini suara saya sendiri</label>
+<button type=button id=save>Simpan sampel privat</button></details>
+<label>Kecepatan suara<input name=speed type=number min=.85 max=1.18 step=.01 value=1.02></label>
+<label>Emosi<select name=emotion><option value=ceria>Ceria</option><option value=santai>Santai</option><option value=tegas>Tegas</option></select></label>
+<details><summary>Arah pembacaan</summary>
+<label>Nada tambahan (Hz)<input type=number name=pitch min=-12 max=12 value=0></label>
+<label>Energi tambahan (%)<input type=number name=energy min=-8 max=8 value=0></label>
+<label>Jeda tambahan (ms)<input type=number name=pause min=0 max=500 value=150></label></details>
+<label>Naskah / subtitle<textarea name=caption rows=4 placeholder="Lima baris: pembuka, masalah, produk, manfaat, ajakan"></textarea></label><small>Edge-TTS menyinkronkan setiap kata. Tanpa TTS, teks biasa dibagi rata mengikuti durasi narasi atau alokasi adegan. Untuk sinkronisasi akurat gunakan [{"text":"Halo","startMs":0,"endMs":500}]</small>
+<button id=preview type=button>Pratinjau suara</button><audio id=listen controls hidden style="width:100%"></audio></fieldset>
+<button id=send>Buat video MP4 ↗</button></form>
 <p id=status role=status></p><a id=result style="display:none">Unduh hasil ↓</a>
 <a href="/engine.zip">Unduh kode engine ↓</a><script>
 const $=s=>document.querySelector(s);
 $('#mode').onchange=()=>$('#assets').hidden=$('#assets').disabled=$('#mode').value==='ProductionDemo';
+const speaker=$('[name=speaker]'),voice=$('[name=voice]');
+voice.onchange=()=>{if(voice.files.length)speaker.value='custom'};
+$('#save').onclick=async()=>{
+ const data=new FormData();data.append('sample',$('#ref').files[0]);data.append('own',$('#own').checked?'yes':'no');
+ $('#status').textContent=await (await fetch('/profile',{method:'POST',headers:{'X-Render':'1'},body:data})).text();
+};
+$('#preview').onclick=async()=>{
+ const a=$('#listen');let audio=voice.files[0];
+ $('#preview').disabled=true;
+ try{
+  if(speaker.value!=='custom'){
+   $('#status').textContent='Menyiapkan pratinjau…';
+   const b={};for(const k of ['speaker','speed','emotion','pause','energy','pitch','caption'])b[k]=$('[name='+k+']').value;
+   const r=await fetch('/preview',{method:'POST',headers:{'X-Render':'1','Content-Type':'application/json'},body:JSON.stringify(b)});
+   if(!r.ok)throw Error(await r.text());audio=await r.blob();
+  }
+  if(!audio)throw Error('Pilih rekaman terlebih dulu');
+  if(a.src)URL.revokeObjectURL(a.src);
+  a.src=URL.createObjectURL(audio);a.hidden=false;
+  $('#status').textContent=speaker.value==='Ray'?'Klon tidak aktif. Pratinjau Gadis.':'Pratinjau siap';
+  a.play().catch(()=>{});
+ }catch(e){$('#status').textContent=e.message}finally{$('#preview').disabled=false}
+};
 let recorder;
 $('#mic').onclick=async()=>{
  if(recorder?.state==='recording'){recorder.stop();return}
@@ -41,7 +79,7 @@ $('#mic').onclick=async()=>{
  stream.getTracks().forEach(t=>t.stop());
  const file=new File(chunks,'narasi.webm',{type:'audio/webm'});
  const dt=new DataTransfer();dt.items.add(file);
- $('[name=voice]').files=dt.files;
+ $('[name=voice]').files=dt.files;speaker.value="custom";
  $('#play').src=URL.createObjectURL(file);$('#play').hidden=false;
  $('#mic').textContent='Rekam ulang';$('#send').disabled=false;
  };

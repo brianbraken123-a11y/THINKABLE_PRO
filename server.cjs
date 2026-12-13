@@ -1,6 +1,8 @@
 const express=require('express'),multer=require('multer'),fs=require('node:fs'),{spawn,execFileSync}=require('node:child_process');
 const app=express();
 let state={status:'Siap',busy:false};
+const voices=require('./voices.cjs');
+const previewing=voices.install(app,()=>state.busy);
 const upload=multer({dest:'input',limits:{files:5,fileSize:150*1024**2,fieldSize:30000}}).fields(['photo','clip','cutaway','voice','music'].map(name=>({name,maxCount:1})));
 app.get('/',(_,res)=>res.sendFile(__dirname+'/panel.html'));
 app.get('/sample/:speaker',(req,res)=>{
@@ -18,12 +20,12 @@ app.get('/file/:name',(req,res)=>{
 });
 app.post('/render',(req,res,next)=>{
  if(req.get('X-Render')!=='1')return res.sendStatus(403);
- if(state.busy)return res.sendStatus(409);
+ if(state.busy||previewing())return res.sendStatus(409);
  next();
 },upload,(req,res)=>{
  const files=Object.values(req.files||{}).flat(),id=Date.now().toString();
  const clean=()=>files.forEach(f=>fs.rmSync(f.path,{force:true}));
- if(state.busy){clean();return res.sendStatus(409)}
+ if(state.busy||previewing()){clean();return res.sendStatus(409)}
  try{
  const b=req.body,props={brand:b.brand.trim().slice(0,18),cta:b.cta.trim().slice(0,24),trim:Math.round(Math.max(0,Number(b.trim)||0)*30)};
  if(!props.brand||!props.cta)throw Error('Lengkapi teks');
@@ -32,7 +34,8 @@ app.post('/render',(req,res,next)=>{
  props.seconds=Math.max(20,Math.min(35,Math.round(Number(b.seconds)||25)));
  if(!req.files.photo&&!req.files.clip)throw Error('Tambahkan foto atau video produk');
  }
- const speaker=affiliate&&['Ardi','Gadis'].includes(b.speaker)?b.speaker:null;
+ const speaker=affiliate?voices.choose(b.speaker):null;
+ if(speaker)Object.assign(props,voices.settings(b));
  if(speaker&&req.files.voice)throw Error('Pilih rekaman atau sintesis suara, jangan keduanya');
  let voiceSeconds=0;
  if(spot){
@@ -82,8 +85,8 @@ app.post('/render',(req,res,next)=>{
  });
  }
  if(speaker){
- state.status='Membuat suara '+speaker+' dan waktu kata';
- const tts=spawn('.venv/bin/python',['voice.py',path,'--send-script-to-microsoft','--voice','id-ID-'+speaker+'Neural'],{timeout:120000});
+ state.status=(b.speaker==='Ray'?'Klon tidak aktif. ':'')+'Membuat suara '+speaker+' dan waktu kata';
+ const tts=spawn('.venv/bin/python',['voice.py',path,'--send-script-to-microsoft','--voice','id-ID-'+speaker+'Neural'],{timeout:210000});
  const log=fs.createWriteStream('input/'+id+'.voice.log');
  tts.stdout.pipe(log,{end:false});tts.stderr.pipe(log,{end:false});
  tts.on('error',err=>log.write(err.message));

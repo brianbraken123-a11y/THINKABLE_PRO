@@ -1,0 +1,9 @@
+# Uji CPU dan keputusan produksi
+
+Mesin uji memiliki kuota 2 vCPU, RAM 8 GiB, tanpa perangkat NVIDIA. Tidak ada sampel pribadi. Profil RAY_VOICE tidak dibuat dari suara pengganti.
+
+- [VoxCPM2](https://github.com/OpenBMB/VoxCPM) mendukung bahasa Indonesia. Lisensi kode dan bobot asli Apache 2.0. [Versi GGUF](https://huggingface.co/DennisHuang648/VoxCPM2-GGUF) memerlukan BaseLM Q8_0 1.727.309.920 byte ditambah Acoustic F16 1.825.096.352 byte. Kompilasi llama.cpp-omni terhenti karena duplicate explicit instantiation di llama-model-loader.cpp. Unduhan dihentikan. Tidak ada inferensi.
+- [Chatterbox-TTS-Indonesian](https://huggingface.co/grandhigh/Chatterbox-TTS-Indonesian) mencantumkan Apache 2.0. Bobot t3_cfg saja 2.129.653.744 byte, masih membutuhkan model dasar. Lingkungan CPU PyTorch dan Chatterbox mencapai 1,6 GiB tanpa bobot. [Muzhaka](https://github.com/Muzhaka/Chatterbox-TTS-Indonesian) adalah pembungkus MIT untuk model yang sama. Kode dan dependensi ditinjau, tidak diaktifkan. Tidak ada pengukuran RAM atau waktu inferensi untuk kloning.
+- [Ketentuan Edge](https://www.microsoft.com/en-us/edge/terms) tidak memberikan kepastian lisensi komersial suara melalui edge-tts. Jangan menganggap ketentuan layanan Azure berlaku untuk endpoint ini.
+- Uji Gadis, 41 kata, WAV 22,315 detik. Sintesis dan analisis 23,68 detik, RSS gabungan puncak 94,4 MiB, perubahan disk puncak 2,1 MiB. Remotion 128,79 detik, RSS gabungan puncak 1.911,7 MiB, perubahan disk puncak 72 MiB. Sampling 250 ms. Waktu ini tidak mencakup pengembangan, pembuatan ilustrasi dan QC.
+- Hasil Troli 24 detik, 720 frame, 1080 × 1920, 30 fps, H.264 dan AAC, 6.949.701 byte. Offset 0 ms pada tiga segmen. Integrated loudness −13,9 LUFS, true peak −1,6 dBTP. Delapan cuplikan ditinjau. Naskah dan sinyal diuji secara otomatis, bukan penilaian pendengar. Ilustrasi AI generik, bukan foto barang aktual.

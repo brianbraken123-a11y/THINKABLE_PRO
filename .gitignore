@@ -18,3 +18,9 @@ public/audio/*
 !output/probe.json
 !output/decode.txt
 __pycache__/
+
+.models/
+.private/
+*.wav
+*.m4a
+*.mp3

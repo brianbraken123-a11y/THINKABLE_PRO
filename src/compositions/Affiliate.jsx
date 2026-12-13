@@ -1,3 +1,4 @@
+import {duck,voiceCuts} from '../motion/voice';
 import {Spoken} from '../typography/Spoken';
 import React from 'react';
 import {AbsoluteFill,Img,Sequence,staticFile,useCurrentFrame,useVideoConfig} from 'remotion';
@@ -6,9 +7,9 @@ import {ease,pop,ramp} from '../motion';
 import {Type} from '../typography/Type';
 import {Iris} from '../transitions/Iris';
 
-export function Affiliate({brand='PRODUK',cta='CEK PRODUK',photo,clip,cutaway,voice,music,captions=[],trim=0,beats}){
+export function Affiliate({brand='PRODUK',cta='CEK PRODUK',photo,clip,cutaway,voice,music,captions=[],trim=0,beats,cues}){
  const f=useCurrentFrame(),{durationInFrames:n}=useVideoConfig();
- const cuts=beats||[0,96,Math.round(n*.43),Math.round(n*.68),n-116];
+ const cuts=voiceCuts(beats,cues,n);
  const scene=cuts.filter(x=>x<=f).length-1,t=f-cuts[scene];
  const duration=(cuts[scene+1]??n)-cuts[scene],p=t/duration;
  const accent='#caff38',night='#100d20',light=scene===2;
@@ -27,11 +28,11 @@ export function Affiliate({brand='PRODUK',cta='CEK PRODUK',photo,clip,cutaway,vo
  {cutaway&&<Sequence from={cuts[2]} durationInFrames={cuts[3]-cuts[2]}><Video muted src={staticFile(cutaway)} style={full}/></Sequence>}
  <AbsoluteFill style={{background:'linear-gradient(#080514aa,transparent 26%,transparent 62%,#080514cc)'}}/>
  <div style={{position:'absolute',top:144,left:80,color:'white',letterSpacing:5,fontSize:28}}>AFILIASI　/　0{scene+1}</div>
- {(scene===0||scene===1||scene===4)&&<Type f={scene===4?t+3:f+3} y={222} size={Math.min(140,960/brand.length)} color="white">{brand}</Type>}
+ {(scene===0||scene===1||scene===4)&&<Type key={scene} f={t+3} y={222} size={Math.min(140,960/brand.length)} color="white">{brand}</Type>}
  <Spoken words={captions} idx={idx} f={f} accent={accent}/>
  {scene===4&&<div style={{position:'absolute',top:1510,alignSelf:'center',scale:pop(t-5),background:accent,borderRadius:80,color:night,fontSize:Math.min(52,780/cta.length),fontWeight:700,padding:'30px 48px'}}>{cta} <svg viewBox="0 0 40 40" width="0.8em" height="0.8em"><path d="M5 35L35 5M6 5H35V34" fill="none" stroke="currentColor" strokeWidth="5"/></svg></div>}
  {cuts.slice(2,3).map(c=><Iris key={c} f={f-c} color={accent}/>)}
- <Audio loop src={staticFile(music||'audio/pulse.wav')} volume={((voice||clip) ? 0.16 : 0.7)*ramp(n-f,30)}/>
+ <Audio loop src={staticFile(music||'audio/pulse.wav')} volume={frame=>(voice&&captions.length?duck(captions,frame):voice||clip?.length ? 0.16 : 0.7)*ramp(n-frame,30)}/>
  <Sequence from={cuts[1]} durationInFrames={17}><Audio src={staticFile('audio/pulse.wav')} trimBefore={85} volume={.24}/></Sequence>
  {voice&&<Audio src={staticFile(voice)}/>}
  </AbsoluteFill>
