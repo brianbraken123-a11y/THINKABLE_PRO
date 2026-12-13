@@ -8,16 +8,37 @@ description: Produksi video vertikal di workspace ini menggunakan Remotion, Chro
 
 Jalankan ./setup.sh di checkout branch affiliate-video-engine. Gunakan Chrome Android di URL privat port 3000. Pilih Afiliasi dan isi nama produk, CTA, foto atau video, narasi dan durasi. Default 25 detik, rentang 20–35 detik. Demo lama tetap 15 detik. Browser bisa merekam suara dengan izin mikrofon jika didukung, atau menerima unggahan. Gunakan kalimat singkat dan alami, misalnya “Coba lihat bagian ini” diikuti detail yang benar-benar terlihat. Jangan membuat klaim baru. Musik diturunkan saat narasi aktif.
 
-Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Gunakan B-roll yang cukup panjang untuk bagian 43–68 persen timeline. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
+Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Sesuaikan panjang B-roll dengan beat narasi. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
 
     npx remotion render Affiliate output/job.mp4 --props=input/job.json
 
-Sintesis suara Indonesia opsional melalui edge-tts memerlukan internet. Minta persetujuan pengiriman teks ke Microsoft dan periksa hak penggunaan komersial lebih dulu. Hanya isi script dengan narasi yang disetujui. Proses ini terpisah dari panel dan bergantung pada ketersediaan layanan. Dengarkan hasilnya sebelum digunakan. Jika tidak natural, prioritaskan rekaman manusia.
+## Narasi dan penyuntingan berbasis suara
 
-    python -m venv .venv
-    .venv/bin/pip install -r requirements-voice.txt
-    .venv/bin/python voice.py input/job.json --send-script-to-microsoft
-    npx remotion render Affiliate output/job.mp4 --props=input/job.vo.json
+Gunakan panel Afiliasi, pilih Ardi atau Gadis, isi naskah biasa di kolom Naskah / subtitle, lalu tekan Render MP4. Pilihan ini mengirim teks ke Microsoft melalui Edge-TTS. Foto dan rekaman tidak dikirim untuk sintesis. Layanan pihak ketiga memerlukan jaringan dan dapat berubah. Pastikan hak penggunaan suara untuk publikasi komersial. Untuk materi sensitif gunakan rekaman sendiri dengan waktu kata dalam JSON. Jika memilih rekaman tanpa timestamp, teks biasa hanya dibagi rata. Panel tidak melakukan transkripsi.
+
+- Mulai dengan satu detail visual yang bisa dibuktikan. Coba kalimat pendek dan pertanyaan yang benar-benar terkait produk. Gunakan bahasa Indonesia sehari-hari. Hindari klaim pengalaman pribadi buatan, jargon, spesifikasi tebakan dan demonstrasi rekaan. Akhiri dengan CTA yang cocok dengan kanal.
+- Target awal 35–48 kata untuk sekitar 25 detik. Putar hasil dan cek pengucapan angka, singkatan dan merek. Ardi menggunakan laju +9% dan Gadis +7%. Sesuaikan kalimat jika melebihi 35 detik. Jangan memotong suara di tengah kata.
+- voice.py menerima properti script dan membuat WAV mono 48 kHz, filter high-pass 65 Hz dan normalisasi dengan target −17 LUFS serta puncak −2 dBTP. Gunakan nama job unik agar audio lama tidak tertimpa. Edge-TTS menghasilkan WordBoundary dalam satuan 100 ns. Konversi ke milidetik satu kali, pertahankan jeda dan periksa kelengkapan kata.
+- sync.py mengukur energi, estimasi tinggi nada dan panjang kata. Kata disusun per frasa hingga empat kata. Untuk narasi minimal sembilan detik, pergantian adegan mengikuti awal frasa terdekat bila jaraknya cukup. beats dapat disunting manual sesuai isi. Sorotan kata mengikuti waktu audio walaupun video tidak dimulai pada pergantian adegan. Saat menggeser audio, geser semua timestamp dan beats bersama.
+- Gunakan reveal pada pembuka, perspektif saat memperlihatkan produk, pemotongan detail yang relevan dan parallax ringan. Periksa crop kiri dan kanan, jangan menutup label. Gunakan satu aksen suara untuk reveal. Ubah arah crop di Affiliate.jsx sesuai lokasi detail produk. B-roll mengikuti beats[2] hingga beats[3]. Jangan gunakan gambar sintetis sebagai bukti manfaat produk nyata.
+- verify.py mengukur korelasi suara sumber dan campuran AAC dalam tiga bagian. Offset tidak boleh melebihi satu frame. Ini memeriksa keselarasan audio, bukan akurasi linguistik. Lakukan juga pemeriksaan visual per adegan, dengarkan keseluruhan, cek lisensi musik, aturan afiliasi dan metadata sebelum unggah.
+
+### Uji ulang pada ilustrasi buku fiktif
+
+Setelah setup.sh, jalankan dari direktori proyek dengan terminal lain. Untuk membuat ilustrasi diperlukan Pillow dan font DejaVu Sans Bold. Jalankan uji online hanya bila pengiriman naskah contoh diizinkan. Ganti Ardi dengan Gadis untuk suara lain.
+
+```sh
+.venv/bin/python -m pip install Pillow
+.venv/bin/python tests/product.py
+job=input/uji-$(date +%s)
+cp tests/sample.json "$job.json"
+.venv/bin/python voice.py "$job.json" --voice id-ID-ArdiNeural --send-script-to-microsoft
+.venv/bin/python tests/check.py "$job.vo.json"
+npx remotion render Affiliate "output/${job#input/}.mp4" --props="$job.vo.json"
+.venv/bin/python verify.py "$job.vo.json" "output/${job#input/}.mp4"
+```
+
+
 
 
 Bekerja di /workspace/video-engine. Pertahankan aset asli dan perubahan pengguna. Jangan menggunakan layanan berbayar tanpa persetujuan. Baca skills/skills/remotion-best-practices/SKILL.md dan panduan remotion-create, remotion-markup, remotion-render, remotion-captions serta remotion-multimedia yang sesuai. Salinan terpasang di .agents/skills. Cek lisensi Remotion sesuai ukuran tim dan tujuan penggunaan sebelum produksi komersial.
@@ -39,7 +60,7 @@ node -v && npm -v && chromium --version && ffmpeg -version && df -h .
 
 Jalankan ./setup.sh di checkout branch affiliate-video-engine. Gunakan Chrome Android di URL privat port 3000. Pilih Afiliasi dan isi nama produk, CTA, foto atau video, narasi dan durasi. Default 25 detik, rentang 20–35 detik. Demo lama tetap 15 detik. Browser bisa merekam suara dengan izin mikrofon jika didukung, atau menerima unggahan. Gunakan kalimat singkat dan alami, misalnya “Coba lihat bagian ini” diikuti detail yang benar-benar terlihat. Jangan membuat klaim baru. Musik diturunkan saat narasi aktif.
 
-Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Gunakan B-roll yang cukup panjang untuk bagian 43–68 persen timeline. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
+Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Sesuaikan panjang B-roll dengan beat narasi. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
 
     npx remotion render Affiliate output/job.mp4 --props=input/job.json
 
@@ -56,7 +77,7 @@ npm ci
 
 Jalankan ./setup.sh di checkout branch affiliate-video-engine. Gunakan Chrome Android di URL privat port 3000. Pilih Afiliasi dan isi nama produk, CTA, foto atau video, narasi dan durasi. Default 25 detik, rentang 20–35 detik. Demo lama tetap 15 detik. Browser bisa merekam suara dengan izin mikrofon jika didukung, atau menerima unggahan. Gunakan kalimat singkat dan alami, misalnya “Coba lihat bagian ini” diikuti detail yang benar-benar terlihat. Jangan membuat klaim baru. Musik diturunkan saat narasi aktif.
 
-Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Gunakan B-roll yang cukup panjang untuk bagian 43–68 persen timeline. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
+Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Sesuaikan panjang B-roll dengan beat narasi. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
 
     npx remotion render Affiliate output/job.mp4 --props=input/job.json
 
@@ -73,7 +94,7 @@ npx skills add remotion-dev/skills -a codex -y
 
 Jalankan ./setup.sh di checkout branch affiliate-video-engine. Gunakan Chrome Android di URL privat port 3000. Pilih Afiliasi dan isi nama produk, CTA, foto atau video, narasi dan durasi. Default 25 detik, rentang 20–35 detik. Demo lama tetap 15 detik. Browser bisa merekam suara dengan izin mikrofon jika didukung, atau menerima unggahan. Gunakan kalimat singkat dan alami, misalnya “Coba lihat bagian ini” diikuti detail yang benar-benar terlihat. Jangan membuat klaim baru. Musik diturunkan saat narasi aktif.
 
-Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Gunakan B-roll yang cukup panjang untuk bagian 43–68 persen timeline. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
+Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Sesuaikan panjang B-roll dengan beat narasi. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
 
     npx remotion render Affiliate output/job.mp4 --props=input/job.json
 
@@ -90,7 +111,7 @@ npm start
 
 Jalankan ./setup.sh di checkout branch affiliate-video-engine. Gunakan Chrome Android di URL privat port 3000. Pilih Afiliasi dan isi nama produk, CTA, foto atau video, narasi dan durasi. Default 25 detik, rentang 20–35 detik. Demo lama tetap 15 detik. Browser bisa merekam suara dengan izin mikrofon jika didukung, atau menerima unggahan. Gunakan kalimat singkat dan alami, misalnya “Coba lihat bagian ini” diikuti detail yang benar-benar terlihat. Jangan membuat klaim baru. Musik diturunkan saat narasi aktif.
 
-Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Gunakan B-roll yang cukup panjang untuk bagian 43–68 persen timeline. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
+Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Sesuaikan panjang B-roll dengan beat narasi. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
 
     npx remotion render Affiliate output/job.mp4 --props=input/job.json
 
@@ -108,7 +129,7 @@ npx remotion render ProductionDemo output/raw.mp4
 
 Jalankan ./setup.sh di checkout branch affiliate-video-engine. Gunakan Chrome Android di URL privat port 3000. Pilih Afiliasi dan isi nama produk, CTA, foto atau video, narasi dan durasi. Default 25 detik, rentang 20–35 detik. Demo lama tetap 15 detik. Browser bisa merekam suara dengan izin mikrofon jika didukung, atau menerima unggahan. Gunakan kalimat singkat dan alami, misalnya “Coba lihat bagian ini” diikuti detail yang benar-benar terlihat. Jangan membuat klaim baru. Musik diturunkan saat narasi aktif.
 
-Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Gunakan B-roll yang cukup panjang untuk bagian 43–68 persen timeline. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
+Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Sesuaikan panjang B-roll dengan beat narasi. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
 
     npx remotion render Affiliate output/job.mp4 --props=input/job.json
 
@@ -125,7 +146,7 @@ sh finalize.sh
 
 Jalankan ./setup.sh di checkout branch affiliate-video-engine. Gunakan Chrome Android di URL privat port 3000. Pilih Afiliasi dan isi nama produk, CTA, foto atau video, narasi dan durasi. Default 25 detik, rentang 20–35 detik. Demo lama tetap 15 detik. Browser bisa merekam suara dengan izin mikrofon jika didukung, atau menerima unggahan. Gunakan kalimat singkat dan alami, misalnya “Coba lihat bagian ini” diikuti detail yang benar-benar terlihat. Jangan membuat klaim baru. Musik diturunkan saat narasi aktif.
 
-Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Gunakan B-roll yang cukup panjang untuk bagian 43–68 persen timeline. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
+Gunakan input/job.json berisi brand, cta, photo (contoh products/item.png), clip, cutaway, trim (frame), voice, music, seconds, captions sesuai kebutuhan. Semua path media relatif terhadap public/. Untuk rekaman asli, pakai waktu subtitle per kata hasil anotasi. Sesuaikan panjang B-roll dengan beat narasi. Verifikasi framing, warna dan durasi footage. Untuk video singkat tambahkan foto sebagai penopang dan sesuaikan Sequence sesuai aset. Pastikan CTA terbaca dan cocok dengan kanal. Lakukan QC manual dan teknis seperti di SKILL.md.
 
     npx remotion render Affiliate output/job.mp4 --props=input/job.json
 

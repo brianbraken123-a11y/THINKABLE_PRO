@@ -7,5 +7,10 @@ if [ ! -x node_modules/.bin/remotion ] || ! sha256sum -c node_modules/.engine-lo
  npm ci --no-fund --no-audit
  sha256sum package-lock.json >node_modules/.engine-lock
 fi
+if [ ! -x .venv/bin/edge-tts ] || ! sha256sum -c .venv/.voice-lock >/dev/null 2>&1; then
+ python3 -m venv .venv
+ .venv/bin/python -m pip install -r requirements-voice.txt
+ sha256sum requirements-voice.txt >.venv/.voice-lock
+fi
 if [ -d .git ]; then git archive HEAD --format=zip -o engine.zip; fi
 exec npm start

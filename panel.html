@@ -20,7 +20,9 @@
 <audio id=play controls hidden style="width:100%"></audio>
 <p>Gunakan bahasa Indonesia santai. Buka dengan detail yang terlihat, ceritakan hal yang bisa dibuktikan, lalu ajak penonton cek produk.</p>
 <label>Musik · MP3, WAV, M4A<input type=file name=music accept="audio/*"></label>
-<label>Subtitle<textarea name=caption rows=4 placeholder="Teks biasa atau JSON dengan waktu tiap kata"></textarea></label><small>Teks biasa dibagi rata mengikuti durasi narasi atau alokasi adegan. Untuk sinkronisasi akurat gunakan [{"text":"Halo","startMs":0,"endMs":500}]</small>
+<label id=synth>Suara afiliasi<select name=speaker><option value="">Gunakan rekaman atau tanpa narasi</option><option value=Ardi>Ardi · pria · cepat</option><option value=Gadis>Gadis · wanita · santai</option></select></label>
+<small>Memilih Ardi atau Gadis mengirim naskah ke Microsoft Edge-TTS saat render. Hanya teks yang dikirim. Pilih salah satu atau unggah rekaman sendiri.</small>
+<label>Naskah / subtitle<textarea name=caption rows=4 placeholder="Teks biasa atau JSON dengan waktu tiap kata"></textarea></label><small>Edge-TTS menyinkronkan setiap kata. Tanpa TTS, teks biasa dibagi rata mengikuti durasi narasi atau alokasi adegan. Untuk sinkronisasi akurat gunakan [{"text":"Halo","startMs":0,"endMs":500}]</small>
 </fieldset>
 <button id=send>Render MP4 ↗</button></form>
 <p id=status role=status></p><a id=result style="display:none">Unduh hasil ↓</a>

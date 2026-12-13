@@ -3,6 +3,11 @@ const app=express();
 let state={status:'Siap',busy:false};
 const upload=multer({dest:'input',limits:{files:5,fileSize:150*1024**2,fieldSize:30000}}).fields(['photo','clip','cutaway','voice','music'].map(name=>({name,maxCount:1})));
 app.get('/',(_,res)=>res.sendFile(__dirname+'/panel.html'));
+app.get('/sample/:speaker',(req,res)=>{
+ const name=req.params.speaker;
+ if(!['Ardi','Gadis'].includes(name))return res.sendStatus(404);
+ res.download(__dirname+'/public/audio/'+name+'-voice.wav',name+'.wav');
+});
 app.get('/status',(_,res)=>res.set('Cache-Control','no-store').json(state));
 app.get('/engine.zip',(_,res)=>res.download(__dirname+'/engine.zip','affiliate-video-engine.zip'));
 app.get('/file/:name',(req,res)=>{
@@ -27,6 +32,8 @@ app.post('/render',(req,res,next)=>{
  props.seconds=Math.max(20,Math.min(35,Math.round(Number(b.seconds)||25)));
  if(!req.files.photo&&!req.files.clip)throw Error('Tambahkan foto atau video produk');
  }
+ const speaker=affiliate&&['Ardi','Gadis'].includes(b.speaker)?b.speaker:null;
+ if(speaker&&req.files.voice)throw Error('Pilih rekaman atau sintesis suara, jangan keduanya');
  let voiceSeconds=0;
  if(spot){
  for(const file of files){
@@ -44,7 +51,10 @@ app.post('/render',(req,res,next)=>{
  fs.renameSync(file.path,'public/'+props[key]);
  }
  const sub=b.caption.trim();
- if(sub.startsWith('[')){
+ if(speaker){
+ if(!sub||sub.startsWith('[')||sub.length>600)throw Error('Isi naskah biasa, maksimal 600 karakter');
+ props.script=sub;
+ }else if(sub.startsWith('[')){
  props.captions=JSON.parse(sub);
  if(!props.captions.every(w=>typeof w.text==='string'&&Number.isFinite(w.startMs)&&w.endMs>w.startMs))throw Error('Periksa waktu subtitle');
  }else if(sub){
@@ -55,7 +65,8 @@ app.post('/render',(req,res,next)=>{
  const path='input/'+id+'.json',out='output/'+id+'.mp4';
  fs.writeFileSync(path,JSON.stringify(props));
  state={busy:true,status:'Menyiapkan video'};
- const child=spawn('node_modules/.bin/remotion',['render',affiliate?'Affiliate':spot?'Spot':'ProductionDemo',out,'--props='+path]);
+ function render(propsPath){
+ const child=spawn('node_modules/.bin/remotion',['render',affiliate?'Affiliate':spot?'Spot':'ProductionDemo',out,'--props='+propsPath]);
  const log=fs.createWriteStream('input/'+id+'.log');
  child.stdout.pipe(log,{end:false});child.stderr.pipe(log,{end:false});
  child.stdout.on('data',data=>{const m=String(data).match(/Rendered (\d+)\/(\d+)/);if(m)state.status='Render '+Math.round(100*m[1]/m[2])+'%'});
@@ -65,9 +76,24 @@ app.post('/render',(req,res,next)=>{
  try{
  if(code!==0)throw Error();
  execFileSync('ffmpeg',['-v','error','-xerror','-i',out,'-f','null','-']);
+ if(speaker)execFileSync('.venv/bin/python',['verify.py',propsPath,out]);
  state={busy:false,status:'Selesai',file:'/file/'+id+'.mp4'};
  }catch{state={busy:false,status:'Gagal. Periksa input/'+id+'.log'}}
  });
+ }
+ if(speaker){
+ state.status='Membuat suara '+speaker+' dan waktu kata';
+ const tts=spawn('.venv/bin/python',['voice.py',path,'--send-script-to-microsoft','--voice','id-ID-'+speaker+'Neural'],{timeout:120000});
+ const log=fs.createWriteStream('input/'+id+'.voice.log');
+ tts.stdout.pipe(log,{end:false});tts.stderr.pipe(log,{end:false});
+ tts.on('error',err=>log.write(err.message));
+ tts.on('close',code=>{
+ log.end();
+ if(code!==0){state={busy:false,status:'Sintesis gagal. Periksa koneksi atau durasi narasi (maks. 35 detik). Log '+id+'.voice.log'};return}
+ state.status='Menyiapkan video';
+ render('input/'+id+'.vo.json');
+ });
+ }else render(path);
  res.json(state);
  }catch(e){res.status(400).send(e.message.slice(0,160))}finally{clean()}
 });

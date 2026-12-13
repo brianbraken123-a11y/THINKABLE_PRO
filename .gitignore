@@ -17,3 +17,4 @@ public/audio/*
 !output/demo.mp4
 !output/probe.json
 !output/decode.txt
+__pycache__/
