@@ -1,0 +1,63 @@
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>THINKABLE.PRO / Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:600px;padding:24px;background:#100d1b;color:#f6f4ff;font:16px system-ui}header{display:flex;justify-content:space-between;font-weight:800}b,summary{color:#caff38}h1{font-size:48px;letter-spacing:-3px;line-height:1;margin:36px 0 24px}section{display:flex;gap:22px;align-items:center;background:linear-gradient(120deg,#4731ae,#211a40);border-radius:20px;padding:18px}video{width:42%;aspect-ratio:9/16;border-radius:10px;background:black}a{color:white;font-weight:bold;display:block;padding:14px 0}label,summary{display:block;margin-top:20px;font-weight:600}input,select,textarea,button{margin-top:8px;padding:14px;border:1px solid #49415e;border-radius:12px;font:inherit;background:#211c31;color:white;width:100%}button{background:#caff38;color:#151123;font-weight:bold;margin-top:24px}button:disabled{opacity:.45}small,p{color:#ccc7de}#status{overflow-wrap:anywhere}
+</style>
+<header>THINKABLE.PRO <b>✳ STUDIO</b></header>
+<h1>Video vertikal</h1>
+<section><video controls playsinline preload=metadata src="/file/demo.mp4"></video><div><b>01 / DEMO</b><p>15 detik<br>1080 × 1920<br>30 fps</p><a href="/file/demo.mp4?download=1">Unduh MP4 ↓</a></div></section>
+<form id=edit><label>Komposisi<select name=mode id=mode><option value=Affiliate selected>Afiliasi · 20–35 detik</option><option value=ProductionDemo>Demo · ubah merek dan CTA</option><option value=Spot>Spot · gunakan aset sendiri</option></select></label>
+<label>Merek<input required name=brand maxlength=18 placeholder="Nama produk"></label>
+<label>Ajakan bertindak<input required name=cta maxlength=24 value="CEK PRODUK"></label>
+<fieldset id=assets style="padding:0;border:0;margin:0">
+<label id=length>Durasi afiliasi (detik)<input name=seconds type=number min=20 max=35 value=25></label><p>Maks. 150 MB per berkas. Aset disimpan di proyek Cloud.</p>
+<label>Produk · PNG, JPG, WebP<input type=file name=photo accept="image/png,image/jpeg,image/webp"></label>
+<label>Video utama · MP4, MOV, WebM<input type=file name=clip accept="video/*"></label>
+<label>Mulai video dari detik<input type=number min=0 step=.1 value=0 name=trim></label>
+<label>B-roll · detik 6–10<input type=file name=cutaway accept="video/*"></label>
+<label>Narasi · menggantikan suara video<input type=file name=voice accept="audio/*"></label>
+<button type=button id=mic>Rekam suara sendiri</button>
+<audio id=play controls hidden style="width:100%"></audio>
+<p>Gunakan bahasa Indonesia santai. Buka dengan detail yang terlihat, ceritakan hal yang bisa dibuktikan, lalu ajak penonton cek produk.</p>
+<label>Musik · MP3, WAV, M4A<input type=file name=music accept="audio/*"></label>
+<label>Subtitle<textarea name=caption rows=4 placeholder="Teks biasa atau JSON dengan waktu tiap kata"></textarea></label><small>Teks biasa dibagi rata mengikuti durasi narasi atau alokasi adegan. Untuk sinkronisasi akurat gunakan [{"text":"Halo","startMs":0,"endMs":500}]</small>
+</fieldset>
+<button id=send>Render MP4 ↗</button></form>
+<p id=status role=status></p><a id=result style="display:none">Unduh hasil ↓</a>
+<a href="/engine.zip">Unduh kode engine ↓</a><script>
+const $=s=>document.querySelector(s);
+$('#mode').onchange=()=>$('#assets').hidden=$('#assets').disabled=$('#mode').value==='ProductionDemo';
+let recorder;
+$('#mic').onclick=async()=>{
+ if(recorder?.state==='recording'){recorder.stop();return}
+ try{
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ recorder=new MediaRecorder(stream,{mimeType:'audio/webm'});
+ const chunks=[];
+ recorder.ondataavailable=e=>chunks.push(e.data);
+ recorder.onstop=()=>{
+ stream.getTracks().forEach(t=>t.stop());
+ const file=new File(chunks,'narasi.webm',{type:'audio/webm'});
+ const dt=new DataTransfer();dt.items.add(file);
+ $('[name=voice]').files=dt.files;
+ $('#play').src=URL.createObjectURL(file);$('#play').hidden=false;
+ $('#mic').textContent='Rekam ulang';$('#send').disabled=false;
+ };
+ recorder.start();$('#send').disabled=true;$('#mic').textContent='Berhenti merekam';
+ setTimeout(r=>{if(r.state==='recording')r.stop()},35000,recorder);
+ }catch(e){$('#status').textContent='Mikrofon tidak tersedia. Unggah file suara.'}
+};
+let uploading=false;
+async function refresh(){
+const r=await fetch('/status',{cache:'no-store'});if(uploading)return;
+const data=await r.json();$('#send').disabled=data.busy;$('#status').textContent=data.status;
+$('#result').style.display=data.file?'block':'none';if(data.file)$('#result').href=data.file+'?download=1';
+if(data.busy)setTimeout(refresh,2500)
+}
+$('#edit').onsubmit=async e=>{
+e.preventDefault();uploading=true;$('#send').disabled=true;$('#status').textContent='Mengunggah…';
+try{const r=await fetch('/render',{method:'POST',body:new FormData(e.target),headers:{'X-Render':'1'}});
+uploading=false;if(!r.ok)throw Error(await r.text());await refresh()}
+catch(err){uploading=false;$('#status').textContent=err.message;$('#send').disabled=false}
+};refresh()
+</script></html>

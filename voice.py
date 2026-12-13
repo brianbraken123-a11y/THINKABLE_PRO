@@ -1,0 +1,24 @@
+"""Optional online speech synthesis. Only run with consent to send the script."""
+import argparse, asyncio, json, pathlib, subprocess
+parser=argparse.ArgumentParser()
+parser.add_argument("props",type=pathlib.Path)
+parser.add_argument("--send-script-to-microsoft",action="store_true",required=True)
+parser.add_argument("--voice",choices=["id-ID-GadisNeural","id-ID-ArdiNeural"],default="id-ID-GadisNeural")
+args=parser.parse_args()
+import edge_tts
+data=json.loads(args.props.read_text())
+path=pathlib.Path("public/audio")/(args.props.stem+"-voice.mp3")
+async def run():
+    words=[]
+    talk=edge_tts.Communicate(data["script"],args.voice,rate="+5%",boundary="WordBoundary")
+    with path.open("xb") as out:
+        async for part in talk.stream():
+            if part["type"]=="audio":out.write(part["data"])
+            if part["type"]=="WordBoundary":
+                start=part["offset"]/10000
+                words.append(dict(text=part["text"],startMs=start,endMs=start+part["duration"]/10000,timestampMs=None,confidence=None))
+    length=float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(path)]))
+    if length>35 or not words:raise ValueError("Cek durasi dan waktu subtitle sebelum render")
+    data.update(voice=str(path.relative_to("public")),captions=words,seconds=max(20,min(35,max(data.get("seconds",25),int(length)+2))))
+    args.props.with_suffix(".vo.json").write_text(json.dumps(data,ensure_ascii=False))
+asyncio.run(run())
