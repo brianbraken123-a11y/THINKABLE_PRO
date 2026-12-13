@@ -1,4 +1,7 @@
 # Affiliate Video Production Engine
+
+Jika pengguna menulis "Skill Affiliate" bersama foto produk, langsung jalankan skill affiliate-video-production di .agents/skills/affiliate-video-production/SKILL.md sampai MP4 terverifikasi. Jangan gunakan slideshow FFmpeg.
+
 ## Produksi hemat sumber daya
 
 Gunakan Female Sales Voice (Gadis) sebagai default dan satu-satunya pengganti otomatis. Ardi hanya atas pilihan manual. Jika Gadis gagal, tampilkan kesalahan atau gunakan rekaman berizin yang disediakan. Jalankan sintesis, analisis waktu, render, dan verifikasi secara berurutan. Jangan memasang atau menjalankan model kloning besar di mesin 2 vCPU tanpa GPU ini.

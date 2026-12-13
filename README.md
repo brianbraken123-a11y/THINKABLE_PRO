@@ -70,3 +70,11 @@ Di direktori video-engine jalankan npm start. Jika dipindah ke mesin lain pasang
 | 13–15 | THINKABLE.PRO dan START A PROJECT |
 
 Font Space Grotesk dari Fontsource, lisensi ada di node_modules/@fontsource-variable/space-grotesk/LICENSE. Visual dan audio demo dibuat lewat kode. Periksa lisensi Remotion untuk penggunaan organisasi sebelum produksi komersial.
+
+## Skill Affiliate di Codex Cloud
+
+Pilih THINKABLE_PRO cabang `affiliate-video-engine`. Codex mendeteksi `.agents/skills/affiliate-video-production/SKILL.md` saat sesi dimulai di checkout ini. Dokumen produksi asli tetap berada di `SKILL.md` pada root.
+
+Untuk discovery dari direktori lain pada mesin yang sama, gunakan `./install-affiliate.sh` sebagai perintah setup setiap instance dengan HOME pengguna Codex. Pertahankan checkout di tempatnya. Instalasi memerlukan Node.js, npm, Python 3 dengan venv, Chromium di /usr/bin/chromium, ffmpeg, ffprobe, dan jaringan untuk npm, PyPI dan Edge-TTS. Symlink pengguna bergantung pada checkout. Sesi tanpa checkout atau setup tersebut tidak mewarisi skill secara otomatis.
+
+Kirim **Skill Affiliate** bersama foto produk. Komposisi Affiliate menerima `photo` sebagai foto utama dan `photos` opsional berupa lima path relatif public sesuai urutan adegan. Gadis mengirim teks ke Microsoft. Periksa hak suara sebelum publikasi komersial. Jika layanan suara gagal, jangan mengganti engine atau suara.

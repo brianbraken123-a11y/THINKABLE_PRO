@@ -1,0 +1,6 @@
+interface:
+  display_name: "Affiliate Video Production"
+  short_description: "Skill Affiliate untuk video produk dengan Remotion dan Gadis"
+  default_prompt: "Skill Affiliate — gunakan $affiliate-video-production untuk memproduksi MP4 dari foto produk."
+policy:
+  allow_implicit_invocation: true

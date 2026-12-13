@@ -10,7 +10,10 @@ public/footage/*
 !public/footage/.gitkeep
 public/audio/*
 !public/audio/pulse.wav
-.agents/
+.agents/*
+!.agents/skills/
+.agents/skills/*
+!.agents/skills/affiliate-video-production/
 .venv/
 *.zip
 *.bundle

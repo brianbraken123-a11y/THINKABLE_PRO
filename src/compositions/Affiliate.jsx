@@ -7,7 +7,7 @@ import {ease,pop,ramp} from '../motion';
 import {Type} from '../typography/Type';
 import {Iris} from '../transitions/Iris';
 
-export function Affiliate({brand='PRODUK',cta='CEK PRODUK',photo,clip,cutaway,voice,music,captions=[],trim=0,beats,cues}){
+export function Affiliate({brand='PRODUK',cta='CEK PRODUK',photo,photos=[],clip,cutaway,voice,music,captions=[],trim=0,beats,cues}){
  const f=useCurrentFrame(),{durationInFrames:n}=useVideoConfig();
  const cuts=voiceCuts(beats,cues,n);
  const scene=cuts.filter(x=>x<=f).length-1,t=f-cuts[scene];
@@ -20,11 +20,12 @@ export function Affiliate({brand='PRODUK',cta='CEK PRODUK',photo,clip,cutaway,vo
  const shift=scene===3?225*ease(t,30)*(1-ease(t-70,40)):scene===2?-70*p:0;
  const scale=[1.48-.5*ease(t,74),.9+.15*p,1.22-.23*p,.96+.48*ease(t,35),.82+.14*pop(t)][scene];
  const tilt=[0,18-31*p,0,-14+20*p,0][scene];
- const showPhoto=photo&&(!clip||![1,3].includes(scene));
+ const scenePhoto=photos[scene] || photo;
+ const showPhoto=scenePhoto&&(!clip||![1,3].includes(scene));
  return <AbsoluteFill style={{fontFamily:'Space Grotesk Variable',background:light?accent:'radial-gradient(circle at '+(30+40*p)+'% 45%,#6146b8,'+night+' 70%)',color:light?night:'white',overflow:'hidden'}}>
  {Array.from({length:7},(_,i)=><div key={i} style={{position:'absolute',top:530,left:130,width:820,height:740,border:'3px solid '+(light?'#16072b50':'#ddd7ff45'),borderRadius:180+140*p,translate:(-shift*.5)+'px 0',rotate:(f*.19+i*8+hit*3)+'deg',scale:1+i*.065+.06*hit}}/>)}
  {clip&&<Video src={staticFile(clip)} trimBefore={trim} muted={!!voice} style={{...full,opacity:showPhoto?0:1}}/>}
- {showPhoto&&<div style={{position:'absolute',inset:'23% 12% 32%',transform:'perspective(1600px) translateX('+shift+'px) rotateY('+tilt+'deg) scale('+(scale+.022*hit)+')',clipPath:scene===0?'circle('+(22+60*ease(t,40))+'% at 52% 46%)':'inset(0 0 '+(scene===1?100*(1-ease(t,21)):0)+'% round 36px)'}}><Img src={staticFile(photo)} style={{width:'100%',height:'100%',objectFit:'contain'}}/></div>}
+ {showPhoto&&<div style={{position:'absolute',inset:'23% 12% 32%',transform:'perspective(1600px) translateX('+shift+'px) rotateY('+tilt+'deg) scale('+(scale+.022*hit)+')',clipPath:scene===0?'circle('+(22+60*ease(t,40))+'% at 52% 46%)':'inset(0 0 '+(scene===1?100*(1-ease(t,21)):0)+'% round 36px)'}}><Img src={staticFile(scenePhoto)} style={{width:'100%',height:'100%',objectFit:'contain'}}/></div>}
  {cutaway&&<Sequence from={cuts[2]} durationInFrames={cuts[3]-cuts[2]}><Video muted src={staticFile(cutaway)} style={full}/></Sequence>}
  <AbsoluteFill style={{background:'linear-gradient(#080514aa,transparent 26%,transparent 62%,#080514cc)'}}/>
  <div style={{position:'absolute',top:144,left:80,color:'white',letterSpacing:5,fontSize:28}}>AFILIASI　/　0{scene+1}</div>

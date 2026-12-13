@@ -4,6 +4,9 @@ from direction import plan
 
 async def generate(props,voice):
     import edge_tts
+    # Include trusted Cloud proxy roots while retaining TLS verification.
+    from edge_tts.network import SSL_CTX
+    SSL_CTX.load_default_certs()
     data=json.loads(props.read_text())
     wav=pathlib.Path('public/audio')/(props.stem+'-voice.wav')
     if wav.exists():raise FileExistsError('Gunakan ID produksi baru')
