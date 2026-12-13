@@ -171,12 +171,31 @@ def render(args, work, n, words, mode, edits):
     if writer.returncode or int(probe(target)[0]['nb_frames']) != n:
         raise RuntimeError('Incomplete foreground pass')
     props = dict(file=target.name, words=words, frames=n, title=args.title)
-    # Serve only the processed video to Chromium.
+    mix=work/'voice.wav'
+    if args.design:
+        design=json.loads(args.design.read_text())
+        props['zoom']=design['zoom']
+        props['cuts']=[e['at'] for e in design['edits']]
+        props['shots']=[]
+        for i,shot in enumerate(design['shots']):
+            if shot['at']>=n:
+                continue
+            src=Path(shot['file'])
+            name=f'insert-{i}'+src.suffix.lower()
+            shutil.copyfile(src,work/'media'/name)
+            props['shots'].append(dict(shot,file=name))
+        if design['music']:
+            from mix import score
+            score(work/'bed.wav',design,words,n)
+            mix=work/'mix.wav'
+            ff('-i',work/'voice.wav','-i',work/'bed.wav','-filter_complex',
+               'amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=0:latency=1',mix)
+
     propsfile = work/'props.json'
     propsfile.write_text(json.dumps(props))
     run('node_modules/.bin/remotion', 'render', 'studio/index.jsx', 'TalkingHead', work/'visual.mp4',
         '--props='+str(propsfile), '--public-dir='+str(work/'media'), '--muted', '--concurrency=2')
-    ff('-i', work/'visual.mp4', '-i', work/'voice.wav', '-map','0:v','-map','1:a',
+    ff('-i', work/'visual.mp4', '-i', mix, '-map','0:v','-map','1:a',
        '-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart', work/'final.mp4')
     v,a = probe(work/'final.mp4')[:2]
     if (v['width'],v['height'],int(v['nb_frames'])) != (1080,1920,n) or abs(float(a['duration'])-n/30)>.05:
@@ -192,12 +211,16 @@ def main():
     parser.add_argument('--uniform',action='store_true')
     parser.add_argument('--title',default='')
     parser.add_argument('--words',type=Path)
+    parser.add_argument('--design',type=Path)
     parser.add_argument('--preview-ok',type=Path)
     args=parser.parse_args()
     mem=gpu()
     print('CUDA free MiB',mem,flush=True)
     info=args.source.stat()
     identity=[str(args.source.resolve()),info.st_size,info.st_mtime_ns,args.background,args.uniform,args.title]
+    if args.design:
+        import hashlib
+        identity.append(hashlib.sha256(args.design.read_bytes()+args.words.read_bytes()).hexdigest())
     if args.preview_ok:
         prior=json.loads(args.preview_ok.read_text())
         if prior['source']!=identity or not args.preview_ok.with_suffix('.mp4').is_file():
@@ -207,6 +230,7 @@ def main():
         work=Path(tmp)
         n=prepare(args.source,work,None if args.preview_ok else 4)
         words=captions(work/'voice.wav',args.words)
+        words=[dict(w,end=min(n/30,w['end'])) for w in words if w['start']<n/30]
         mode=args.background
         edits=None
         reason=None

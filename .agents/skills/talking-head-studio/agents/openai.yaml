@@ -1,6 +1,6 @@
 interface:
-  display_name: "Talking Head Studio"
-  short_description: "Edit video personal branding dengan suara dan wajah asli"
-  default_prompt: "Skill Talking Head — gunakan $talking-head-studio pada video terlampir."
+  display_name: "Autonomous AI Video Editor"
+  short_description: "Skill Talking Head untuk menyunting narasi, audio, dan video"
+  default_prompt: "Skill Talking Head — gunakan $talking-head-studio hingga MP4 dan naskah publikasi siap."
 policy:
   allow_implicit_invocation: true
