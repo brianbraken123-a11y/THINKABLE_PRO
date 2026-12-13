@@ -78,3 +78,9 @@ Pilih THINKABLE_PRO cabang `affiliate-video-engine`. Codex mendeteksi `.agents/s
 Untuk discovery dari direktori lain pada mesin yang sama, gunakan `./install-affiliate.sh` sebagai perintah setup setiap instance dengan HOME pengguna Codex. Pertahankan checkout di tempatnya. Instalasi memerlukan Node.js, npm, Python 3 dengan venv, Chromium di /usr/bin/chromium, ffmpeg, ffprobe, dan jaringan untuk npm, PyPI dan Edge-TTS. Symlink pengguna bergantung pada checkout. Sesi tanpa checkout atau setup tersebut tidak mewarisi skill secara otomatis.
 
 Kirim **Skill Affiliate** bersama foto produk. Komposisi Affiliate menerima `photo` sebagai foto utama dan `photos` opsional berupa lima path relatif public sesuai urutan adegan. Gadis mengirim teks ke Microsoft. Periksa hak suara sebelum publikasi komersial. Jika layanan suara gagal, jangan mengganti engine atau suara.
+
+### Pengujian sesi baru
+
+Setup standar `./setup.sh` dan `./setup.sh --install-only` juga mendaftarkan skill pengguna. Untuk setup Cloud noninteraktif gunakan opsi kedua dari root checkout sebelum percakapan dimulai. Gunakan HOME yang sama dengan proses Codex. Jangan simpan dua checkout berbeda di lokasi skill yang sama.
+
+Setelah instalasi, jalankan `python3 tests/cloud_session.py` dengan Codex CLI, Python 3, Pillow dan font DejaVu Sans Bold tersedia. Uji memulai thread sementara dari luar repositori, memeriksa nama, trigger dan path, lalu merender 30 frame Affiliate dengan foto uji melalui app-server. Uji ini tidak mengirim teks ke Microsoft dan tidak menguji pemilihan skill oleh model atau publikasi konfigurasi Cloud.

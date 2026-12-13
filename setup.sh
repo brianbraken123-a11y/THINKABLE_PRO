@@ -13,5 +13,6 @@ if [ ! -x .venv/bin/edge-tts ] || ! sha256sum -c .venv/.voice-lock >/dev/null 2>
  sha256sum requirements-voice.txt >.venv/.voice-lock
 fi
 if [ -d .git ]; then git archive HEAD --format=zip -o engine.zip; fi
+sh scripts/register-affiliate.sh
 if [ "${1:-}" = "--install-only" ]; then exit 0; fi
 exec npm start
